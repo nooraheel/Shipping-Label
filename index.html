@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Custom Shipping Label Generator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0f131a;
+      color: #f3f6fb;
+    }
+
+    .app-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .app-wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: #181e29;
+      border: 1px solid #2b3548;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 16px;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .small-note {
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .row-2, .row-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f141d;
+      color: #ffffff;
+      font-size: 13.5px;
+    }
+
+    input[type="file"] {
+      padding: 7px;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      padding: 4px 0;
+      cursor: pointer;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 66px;
+    }
+
+    .logo-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-mini {
+      padding: 8px 12px;
+      min-width: auto;
+      flex: 0 0 auto;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 12px;
+    }
+
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      flex: 1;
+      min-width: 130px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .btn-print {
+      background: #22c55e;
+      color: #06120a;
+    }
+
+    .btn-save {
+      background: #38bdf8;
+      color: #06131c;
+    }
+
+    .btn-reset {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .btn-clear {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+    }
+
+    .status-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #4ade80;
+      min-height: 18px;
+    }
+
+    /* SHIPPING LABEL */
+    .preview-sticky {
+      position: sticky;
+      top: 20px;
+    }
+
+    .label-paper {
+      background: #ffffff;
+      color: #111111;
+      border: 2px solid #111111;
+      border-radius: 8px;
+      padding: 20px 18px;
+      width: 100%;
+      max-width: 420px;
+      min-height: 550px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Fixed header height so logo scaling never stretches the white label */
+    .lbl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      height: 78px;
+      border-bottom: 2px solid #111111;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .lbl-store {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.15;
+      word-break: break-word;
+    }
+
+    .lbl-logo-wrap {
+      display: none;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100%;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .lbl-logo {
+      display: block;
+      max-width: 210px;
+      max-height: 62px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      transform-origin: left center;
+      transition: transform 0.08s ease;
+    }
+
+    .lbl-badge {
+      background: #111111;
+      color: #ffffff;
+      padding: 6px 11px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .lbl-middle {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .lbl-tag {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #475569;
+      margin-bottom: 5px;
+    }
+
+    .lbl-to-box {
+      border: 1.5px dashed #111111;
+      border-radius: 6px;
+      padding: 14px;
+      background: #fafafa;
+      min-height: 165px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .lbl-to-name {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .lbl-to-addr {
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-line;
+      flex: 1;
+    }
+
+    .lbl-to-phone {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .lbl-from-box {
+      border-top: 1px solid #cbd5e1;
+      padding-top: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-line;
+      min-height: 85px;
+    }
+
+    .lbl-footer {
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1.5px solid #111111;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* 58mm Mini Printer Preview Mode */
+    .label-paper.mini-mode {
+      max-width: 220px;
+      min-height: 360px;
+      padding: 10px 8px;
+      border-width: 1.5px;
+      border-radius: 4px;
+    }
+
+    .label-paper.mini-mode .lbl-top {
+      height: 54px;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      gap: 4px;
+    }
+
+    .label-paper.mini-mode .lbl-store {
+      font-size: 14px;
+    }
+
+    .label-paper.mini-mode .lbl-logo {
+      max-width: 120px;
+      max-height: 32px;
+    }
+
+    .label-paper.mini-mode .lbl-badge {
+      font-size: 9.5px;
+      padding: 2px 6px;
+    }
+
+    .label-paper.mini-mode .lbl-middle {
+      gap: 8px;
+    }
+
+    .label-paper.mini-mode .lbl-tag {
+      font-size: 9px;
+      margin-bottom: 2px;
+    }
+
+    .label-paper.mini-mode .lbl-to-box {
+      padding: 7px;
+      min-height: 110px;
+    }
+
+    .label-paper.mini-mode .lbl-to-name {
+      font-size: 12.5px;
+      margin-bottom: 3px;
+    }
+
+    .label-paper.mini-mode .lbl-to-addr,
+    .label-paper.mini-mode .lbl-to-phone {
+      font-size: 10px;
+      line-height: 1.35;
+      margin-top: 4px;
+    }
+
+    .label-paper.mini-mode .lbl-from-box {
+      padding-top: 6px;
+      font-size: 9.5px;
+      line-height: 1.35;
+      min-height: 55px;
+    }
+
+    .label-paper.mini-mode .lbl-footer {
+      margin-top: 8px;
+      padding-top: 6px;
+      font-size: 9.5px;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* PRINT VIEW */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+        margin: 0;
+      }
+      .editor-col, .btn-bar, .status-msg, .small-note {
+        display: none !important;
+      }
+      .app-wrap {
+        display: block;
+        max-width: 100%;
+      }
+      .card {
+        border: none;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+      }
+      .label-paper {
+        max-width: 100%;
+        min-height: 550px;
+        border: 2px solid #000000;
+        margin: 0;
+      }
+      .label-paper.mini-mode {
+        width: 48mm;
+        max-width: 48mm;
+        min-height: 85mm;
+        padding: 4px;
+        border-width: 1.5px;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- LEFT: EDITABLE CONTROLS -->
+    <div class="editor-col">
+
+      <!-- 1. STORE, LOGO & CUSTOM TEXT SETTINGS -->
+      <div class="card">
+        <div class="card-title">
+          <span>1. സ്റ്റോർ, ലോഗോ & കസ്റ്റം ടെക്സ്റ്റ് സെറ്റിംഗ്സ്</span>
+          <span class="small-note">ഏത് സ്റ്റോറിനും മാറ്റാം</span>
+        </div>
+
+        <!-- LOGO UPLOAD & SIZE SECTION -->
+        <div class="row-2">
+          <div class="field">
+            <label>സ്റ്റോർ ലോഗോ അപ്‌ലോഡ് ചെയ്യുക (Store Name-ന് പകരം)</label>
+            <div class="logo-controls">
+              <input type="file" id="logoUpload" accept="image/*" />
+              <button type="button" class="btn-mini" onclick="removeLogo()">കളയുക</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>ലോഗോ വലുപ്പം (<span id="logoSizeVal">100</span>%)</label>
+            <input type="range" id="logoSize" min="50" max="400" value="100" />
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label>സ്റ്റോർ പേര് (ലോഗോ ഇല്ലെങ്കിൽ ഇത് കാണിക്കും)</label>
+            <input type="text" id="storeName" value="Classy & Co" />
+          </div>
+          <div class="field">
+            <label>പ്രോഡക്ട് / പാർസൽ ടൈപ്പ്</label>
+            <input type="text" id="parcelType" value="Football Jersey" />
+          </div>
+          <div class="field">
+            <label>പ്രിന്റർ / ലേബൽ സൈസ്</label>
+            <select id="printSize">
+              <option value="standard" selected>Standard Tall Label</option>
+              <option value="mini58">58mm Mini Printer (48mm Label)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>സ്റ്റോർ അഡ്രസ്സ് & ഫോൺ (FROM വിവരങ്ങൾ)</label>
+          <textarea id="storeDetails" placeholder="സ്റ്റോർ പേര് / സ്ഥലം&#10;ഫോൺ: +91 XXXXX XXXXX">Classy & Co • Online Store
+Phone: +91 XXXXX XXXXX</textarea>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label>"TO" ഹെഡിംഗ് ടെക്സ്റ്റ്</label>
+            <input type="text" id="toHeading" value="DELIVER TO" />
+          </div>
+          <div class="field">
+            <label>"FROM" ഹെഡിംഗ് ടെക്സ്റ്റ്</label>
+            <input type="text" id="fromHeading" value="FROM" />
+          </div>
+          <div class="field">
+            <label>ഫൂട്ടർ വലതുവശം നോട്ട്</label>
+            <input type="text" id="rightFooter" value="Handle With Care" />
+          </div>
+        </div>
+
+        <div class="btn-bar">
+          <button class="btn-save" onclick="saveStoreDefaults()">സ്റ്റോർ വിവരങ്ങൾ സേവ് ചെയ്യുക</button>
+          <button class="btn-reset" onclick="resetDefaults()">ഡിഫോൾട്ട് ആക്കുക</button>
+        </div>
+        <div class="status-msg" id="statusMsg"></div>
+      </div>
+
+      <!-- 2. ORDER & CUSTOMER DETAILS -->
+      <div class="card">
+        <div class="card-title">
+          <span>2. ഓർഡർ & കസ്റ്റമർ വിവരങ്ങൾ</span>
+          <span class="small-note">ലൈവായി അപ്ഡേറ്റ് ആകും</span>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label>ഓർഡർ / ട്രാക്കിംഗ് ID</label>
+            <input type="text" id="orderId" placeholder="#ORD-101" />
+          </div>
+          <div class="field">
+            <label>പേയ്‌മെന്റ് ടൈപ്പ്</label>
+            <select id="payMode">
+              <option value="PREPAID">PREPAID</option>
+              <option value="COD">COD</option>
+              <option value="PAID">PAID</option>
+              <option value="EXPRESS">EXPRESS</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>COD / അധിക കുറിപ്പ്</label>
+            <input type="text" id="extraBadge" placeholder="e.g. ₹999 / Urgent" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>കസ്റ്റമറുടെ പേര്</label>
+          <input type="text" id="custName" placeholder="കസ്റ്റമറുടെ പേര് ടൈപ്പ് ചെയ്യുക" />
+        </div>
+
+        <div class="field">
+          <label>കസ്റ്റമറുടെ അഡ്രസ്സ് & പിൻകോഡ്</label>
+          <textarea id="custAddress" placeholder="വീട്ടുപേര് / റോഡ് / സ്ഥലം&#10;സിറ്റി, ജില്ല, സംസ്ഥാനം&#10;PIN: 676xxx"></textarea>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>കസ്റ്റമറുടെ ഫോൺ നമ്പർ</label>
+            <input type="text" id="custPhone" placeholder="+91 XXXXX XXXXX" />
+          </div>
+          <div class="field">
+            <label>ഐറ്റം / സൈസ് / നോട്ട്</label>
+            <input type="text" id="itemDetail" placeholder="e.g. Home Jersey - Size L" />
+          </div>
+        </div>
+
+        <div class="btn-bar">
+          <button class="btn-print" onclick="window.print()">പ്രിന്റ് ലേബൽ</button>
+          <button class="btn-clear" onclick="clearOrderFields()">ഓർഡർ വിവരങ്ങൾ ക്ലിയർ ചെയ്യുക</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: LIVE LABEL PREVIEW -->
+    <div class="preview-sticky">
+      <div class="card">
+        <div class="card-title">
+          <span>ലേബൽ പ്രിവ്യൂ</span>
+          <span class="small-note" id="sizeHint">Standard Tall Label</span>
+        </div>
+
+        <div class="label-paper" id="labelPaper">
+          <div class="lbl-top">
+            <div class="lbl-store" id="pStoreName">Classy & Co</div>
+            <div class="lbl-logo-wrap" id="pStoreLogoWrap">
+              <img id="pStoreLogo" class="lbl-logo" alt="Store Logo" />
+            </div>
+            <div class="lbl-badge" id="pBadge">PREPAID</div>
+          </div>
+
+          <div class="lbl-middle">
+            <div>
+              <div class="lbl-tag" id="pToHeading">DELIVER TO</div>
+              <div class="lbl-to-box">
+                <div class="lbl-to-name" id="pCustName">Customer Name</div>
+                <div class="lbl-to-addr" id="pCustAddress">Customer Full Address & Pincode</div>
+                <div class="lbl-to-phone" id="pCustPhone">Phone: ---</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="lbl-tag" id="pFromHeading">FROM</div>
+              <div class="lbl-from-box" id="pStoreDetails">Classy & Co • Online Store</div>
+            </div>
+          </div>
+
+          <div class="lbl-footer">
+            <span id="pLeftFooter">Football Jersey</span>
+            <span id="pRightFooter">Handle With Care</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "universal_shipping_label_store_full_v1";
+    let logoDataUrl = "";
+
+    const els = {
+      logoUpload: document.getElementById("logoUpload"),
+      logoSize: document.getElementById("logoSize"),
+      logoSizeVal: document.getElementById("logoSizeVal"),
+      storeName: document.getElementById("storeName"),
+      parcelType: document.getElementById("parcelType"),
+      printSize: document.getElementById("printSize"),
+      storeDetails: document.getElementById("storeDetails"),
+      toHeading: document.getElementById("toHeading"),
+      fromHeading: document.getElementById("fromHeading"),
+      rightFooter: document.getElementById("rightFooter"),
+      orderId: document.getElementById("orderId"),
+      payMode: document.getElementById("payMode"),
+      extraBadge: document.getElementById("extraBadge"),
+      custName: document.getElementById("custName"),
+      custAddress: document.getElementById("custAddress"),
+      custPhone: document.getElementById("custPhone"),
+      itemDetail: document.getElementById("itemDetail"),
+      statusMsg: document.getElementById("statusMsg"),
+      sizeHint: document.getElementById("sizeHint"),
+      labelPaper: document.getElementById("labelPaper"),
+
+      pStoreName: document.getElementById("pStoreName"),
+      pStoreLogoWrap: document.getElementById("pStoreLogoWrap"),
+      pStoreLogo: document.getElementById("pStoreLogo"),
+      pBadge: document.getElementById("pBadge"),
+      pToHeading: document.getElementById("pToHeading"),
+      pFromHeading: document.getElementById("pFromHeading"),
+      pCustName: document.getElementById("pCustName"),
+      pCustAddress: document.getElementById("pCustAddress"),
+      pCustPhone: document.getElementById("pCustPhone"),
+      pStoreDetails: document.getElementById("pStoreDetails"),
+      pLeftFooter: document.getElementById("pLeftFooter"),
+      pRightFooter: document.getElementById("pRightFooter"),
+    };
+
+    function applyPrintSize() {
+      if (els.printSize.value === "mini58") {
+        els.labelPaper.classList.add("mini-mode");
+        els.sizeHint.textContent = "58mm Mini Printer (48mm Label)";
+      } else {
+        els.labelPaper.classList.remove("mini-mode");
+        els.sizeHint.textContent = "Standard Tall Label";
+      }
+    }
+
+    function renderPreview() {
+      applyPrintSize();
+
+      const scalePct = Number(els.logoSize.value) || 100;
+      els.logoSizeVal.textContent = scalePct;
+      els.pStoreLogo.style.transform = `scale(${scalePct / 100})`;
+
+      if (logoDataUrl) {
+        els.pStoreLogo.src = logoDataUrl;
+        els.pStoreLogoWrap.style.display = "flex";
+        els.pStoreName.style.display = "none";
+      } else {
+        els.pStoreLogoWrap.style.display = "none";
+        els.pStoreName.style.display = "block";
+        els.pStoreName.textContent = els.storeName.value.trim() || "Store Name";
+      }
+
+      els.pToHeading.textContent = els.toHeading.value.trim() || "DELIVER TO";
+      els.pFromHeading.textContent = els.fromHeading.value.trim() || "FROM";
+
+      const badgeParts = [els.payMode.value];
+      if (els.orderId.value.trim()) badgeParts.push(els.orderId.value.trim());
+      if (els.extraBadge.value.trim()) badgeParts.push(els.extraBadge.value.trim());
+      els.pBadge.textContent = badgeParts.join(" • ");
+
+      els.pCustName.textContent = els.custName.value.trim() || "Customer Name";
+      els.pCustAddress.textContent = els.custAddress.value.trim() || "Customer Full Address & Pincode";
+      els.pCustPhone.textContent = els.custPhone.value.trim()
+        ? `Phone: ${els.custPhone.value.trim()}`
+        : "Phone: ---";
+
+      els.pStoreDetails.textContent = els.storeDetails.value.trim() || "Store Details";
+
+      const itemText = els.itemDetail.value.trim();
+      const typeText = els.parcelType.value.trim() || "Parcel";
+      els.pLeftFooter.textContent = itemText ? `${typeText} - ${itemText}` : typeText;
+      els.pRightFooter.textContent = els.rightFooter.value.trim() || "";
+    }
+
+    els.logoUpload.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        logoDataUrl = event.target.result;
+        renderPreview();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function removeLogo() {
+      logoDataUrl = "";
+      els.logoUpload.value = "";
+      renderPreview();
+    }
+
+    function saveStoreDefaults() {
+      const data = {
+        logoDataUrl: logoDataUrl,
+        logoSize: els.logoSize.value,
+        storeName: els.storeName.value,
+        parcelType: els.parcelType.value,
+        printSize: els.printSize.value,
+        storeDetails: els.storeDetails.value,
+        toHeading: els.toHeading.value,
+        fromHeading: els.fromHeading.value,
+        rightFooter: els.rightFooter.value,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        els.statusMsg.textContent = "ലോഗോയും സ്റ്റോർ സെറ്റിംഗ്സും ഈ ബ്രൗസറിൽ സേവ് ചെയ്തു!";
+      } catch (err) {
+        els.statusMsg.textContent = "സേവ് ചെയ്യാൻ സാധിച്ചില്ല (ലോഗോ ഫയൽ വലുപ്പം കുറഞ്ഞതാക്കി നോക്കൂ).";
+      }
+      setTimeout(() => (els.statusMsg.textContent = ""), 3500);
+    }
+
+    function loadStoreDefaults() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      try {
+        const data = JSON.parse(saved);
+        if (data.logoDataUrl) logoDataUrl = data.logoDataUrl;
+        if (data.logoSize) els.logoSize.value = data.logoSize;
+        if (data.storeName !== undefined) els.storeName.value = data.storeName;
+        if (data.parcelType !== undefined) els.parcelType.value = data.parcelType;
+        if (data.printSize !== undefined) els.printSize.value = data.printSize;
+        if (data.storeDetails !== undefined) els.storeDetails.value = data.storeDetails;
+        if (data.toHeading !== undefined) els.toHeading.value = data.toHeading;
+        if (data.fromHeading !== undefined) els.fromHeading.value = data.fromHeading;
+        if (data.rightFooter !== undefined) els.rightFooter.value = data.rightFooter;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function resetDefaults() {
+      localStorage.removeItem(STORAGE_KEY);
+      logoDataUrl = "";
+      els.logoUpload.value = "";
+      els.logoSize.value = 100;
+      els.storeName.value = "Classy & Co";
+      els.parcelType.value = "Football Jersey";
+      els.printSize.value = "standard";
+      els.storeDetails.value = "Classy & Co • Online Store\nPhone: +91 XXXXX XXXXX";
+      els.toHeading.value = "DELIVER TO";
+      els.fromHeading.value = "FROM";
+      els.rightFooter.value = "Handle With Care";
+      renderPreview();
+      els.statusMsg.textContent = "ഡിഫോൾട്ട് സെറ്റിംഗ്സിലേക്ക് മാറ്റി.";
+      setTimeout(() => (els.statusMsg.textContent = ""), 3000);
+    }
+
+    function clearOrderFields() {
+      els.orderId.value = "";
+      els.extraBadge.value = "";
+      els.custName.value = "";
+      els.custAddress.value = "";
+      els.custPhone.value = "";
+      els.itemDetail.value = "";
+      renderPreview();
+    }
+
+    [
+      els.logoSize, els.storeName, els.parcelType, els.printSize, els.storeDetails,
+      els.toHeading, els.fromHeading, els.rightFooter,
+      els.orderId, els.payMode, els.extraBadge,
+      els.custName, els.custAddress, els.custPhone, els.itemDetail
+    ].forEach((input) => {
+      input.addEventListener("input", renderPreview);
+      input.addEventListener("change", renderPreview);
+    });
+
+    loadStoreDefaults();
+    renderPreview();
+  </script>
+</body>
+</html>
